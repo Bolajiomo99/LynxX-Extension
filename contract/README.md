@@ -118,3 +118,21 @@ stellar contract invoke --id <FUND_ID> --source <identity> --network testnet \
 
 After deploying, update `CONTRACT_ID` and `BADGE_ID` in
 [`src/components/Fund.js`](../src/components/Fund.js).
+
+## WebAuthn P-256 account status
+
+The `wallet` contract implements Soroban SDK v26 `CustomAccountInterface` with
+bounded WebAuthn client-data/authenticator-data parsing, canonical DER parsing,
+per-credential sign counters, and the SDK's native secp256r1 host verifier.
+
+The SDK v26.1.3 host cost model charges 3,000,906 CPU instructions for the
+native `VerifyEcdsaSecp256r1Sig` operation alone. The requested 2,500,000 CPU
+acceptance target is therefore impossible with the required native verifier;
+hashing, parsing, and storage add additional cost. This requires either a host
+cost-model change or an updated issue budget before production acceptance.
+
+The SDK v26 public verifier also aborts the invocation for a mathematically
+invalid signature instead of returning a typed contract error. The wallet
+rejects malformed signatures with typed errors and relies on the host to reject
+mathematically invalid signatures. A future SDK fallible verifier is required
+to expose `InvalidSignature` as a typed result without reimplementing P-256.

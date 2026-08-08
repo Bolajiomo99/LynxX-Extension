@@ -584,6 +584,21 @@ mod test {
     }
 
     #[test]
+    #[should_panic(expected = "failed secp256r1 verification")]
+    fn mathematically_invalid_signature_is_rejected_by_host() {
+        let env = Env::default();
+        let (signing_key, payload, account) = setup(&env);
+        let mut signature = account_signature(&env, &signing_key, &payload, 1);
+        let mut der = signature.signature.clone();
+        let last_byte = der.len() - 1;
+        der.set(last_byte, der.get_unchecked(last_byte) ^ 1);
+        signature.signature = der;
+        env.as_contract(&account, || {
+            WebAuthnAccount::__check_auth(env.clone(), payload, signature, contexts(&env)).unwrap();
+        });
+    }
+
+    #[test]
     fn replayed_counter_is_rejected() {
         let env = Env::default();
         let (signing_key, payload, account) = setup(&env);
